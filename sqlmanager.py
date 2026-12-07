@@ -12,19 +12,10 @@ class DataBaseManager:
 
     def connect(self):
         if not self.db.isValid():
-            print("Драйвер QPSQL не загружен!")
             print(self.db.lastError().text())
             return False
 
         if self.db.open():
-            print("Подключение успешно!")
-
-            query = QSqlQuery(self.db)
-            if query.exec("SELECT version()") and query.next():
-                print("Версия PostgreSQL:", query.value(0))
-            else:
-                print("Не удалось получить версию:", query.lastError().text())
-
             return True
 
         print("Ошибка подключения:")
@@ -34,3 +25,26 @@ class DataBaseManager:
     def close(self):
         if self.db.isOpen():
             self.db.close()
+
+    def get_tables(self):
+        query = QSqlQuery(self.db)
+
+
+        sql = """
+        SELECT table_name
+        FROM information_schema.tables
+        WHERE table_schema = 'public'
+          AND table_type = 'BASE TABLE'
+        ORDER BY table_name;
+        """
+
+        if not query.exec(sql):
+            print('ошибка получения таблиц')
+            return None
+
+        tables = []
+
+        while query.next():
+            tables.append(query.value(0))
+
+        return tables
